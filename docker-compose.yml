@@ -7,26 +7,16 @@ services:
     extra_hosts:
       - "fleximanage.localdomain:127.0.0.1" 
     depends_on:
-      mongo1:
-        condition: service_healthy
-      mongo2:
+      documentdb:
         condition: service_started
-      mongo3:
-        condition: service_started
-      mongo-init:
-        condition: service_started
-      redis:
+      valkey:
         condition: service_started
       mailpit:
         condition: service_started
     environment:
       - NODE_ENV=development
       - PORT=443
-
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
-      - REDIS_URL=redis://redis:6379
-
+      - REDIS_URL=redis://valkey:6379
       - SMTP_HOST=mailpit
       - SMTP_PORT=1025
       - SMTP_SECURE=false
@@ -35,48 +25,20 @@ services:
       - "3443:3443"
       - "3000:3000"
 
-  mongo1:
-    image: mongo:noble
-    container_name: mongo1
-    command: ["mongod", "--replSet", "rs", "--bind_ip_all"]
-    healthcheck:
-      test: ["CMD", "mongosh", "--eval", "rs.status().ok"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
+  documentdb:
+    image: ghcr.io/documentdb/documentdb/documentdb-local:latest
+    container_name: fleximanage-documentdb
+    environment:
+      USERNAME: flexiwan
+      PASSWORD: flexiwan
     volumes:
-      - mongo1-data:/data/db
+      - documentdb-data:/data
+    ports:
+      - "10260:10260"
 
-  mongo2:
-    image: mongo:noble
-    container_name: mongo2
-    command: ["mongod", "--replSet", "rs", "--bind_ip_all"]
-    volumes:
-      - mongo2-data:/data/db
-
-  mongo3:
-    image: mongo:noble
-    container_name: mongo3
-    command: ["mongod", "--replSet", "rs", "--bind_ip_all"]
-    volumes:
-      - mongo3-data:/data/db
-
-  mongo-init:
-    image: mongo:noble
-    depends_on:
-      - mongo1
-      - mongo2
-      - mongo3
-    volumes:
-      - ./mongo-init.js:/mongo-init.js
-    entrypoint: >
-      bash -c "
-      mongosh --host mongo1:27017 /mongo-init.js
-      "
-
-  redis:
-    image: redis
-    container_name: fleximanage-redis
+  valkey:
+    image: valkey/valkey:trixie
+    container_name: fleximanage-valkey
 
   mailpit:
     image: axllent/mailpit:latest
@@ -86,6 +48,4 @@ services:
       - "8025:8025"
 
 volumes:
-  mongo1-data:
-  mongo2-data:
-  mongo3-data:
+  documentdb-data:
