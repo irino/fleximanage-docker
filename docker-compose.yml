@@ -31,6 +31,7 @@ services:
     environment:
       USERNAME: flexiwan
       PASSWORD: flexiwan
+      SKIP_INIT_DATA: true
     volumes:
       - documentdb-data:/data
     ports:
